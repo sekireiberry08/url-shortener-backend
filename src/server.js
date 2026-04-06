@@ -1,26 +1,31 @@
 const express = require("express");
 const mongoose = require("mongoose");
+const cors = require("cors");
+require("dotenv").config();
 
 const app = express();
+app.use(cors());
 app.use(express.json());
 
 // TODO: replace with your own MongoDB connection string
-mongoose.connect("mongodb://127.0.0.1:27017/url_shortener");
+const MONGODB_URI = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/url_shortener";
+const PORT = process.env.PORT || 3000;
+mongoose.connect(MONGODB_URI);
 
 const urlSchema = new mongoose.Schema({
-  originalUrl: String,
-  shortCode: String,
+  originalUrl: { type: String, required: true },
+  shortCode: { type: String, unique: true },
   clicks: { type: Number, default: 0 },
 });
 
 const Url = mongoose.model("Url", urlSchema);
 
 app.post("/api/urls", async (req, res) => {
+  const generatedCode = Math.random().toString(36).substring(2, 8);
   const newUrl = await Url.create({
     originalUrl: req.body.originalUrl,
-    shortCode: req.body.shortCode,
+    shortCode: generatedCode,
   });
-
   res.json(newUrl);
 });
 
@@ -47,6 +52,6 @@ app.get("/:shortCode", async (req, res) => {
   res.redirect(url.originalUrl);
 });
 
-app.listen(3000, () => {
-  console.log("Server running on http://localhost:3000");
+app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
 });
